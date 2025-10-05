@@ -1893,6 +1893,44 @@ const Action = struct {
                     return false;
                 };
 
+                // Handle cross-tab navigation for next_or_next_tab
+                if (to == .next_or_next_tab) {
+                    // Try to navigate to next split within current tab
+                    if (tree.goto(.next_wrapped)) {
+                        return true;
+                    }
+
+                    // No next split in this tab, switch to next tab
+                    const window = ext.getAncestor(
+                        Window,
+                        surface.as(gtk.Widget),
+                    ) orelse {
+                        log.warn("surface is not in a window, cannot switch tab", .{});
+                        return false;
+                    };
+
+                    return window.selectTab(.next);
+                }
+
+                // Handle cross-tab navigation for previous_or_previous_tab
+                if (to == .previous_or_previous_tab) {
+                    // Try to navigate to previous split within current tab
+                    if (tree.goto(.previous_wrapped)) {
+                        return true;
+                    }
+
+                    // No previous split in this tab, switch to previous tab
+                    const window = ext.getAncestor(
+                        Window,
+                        surface.as(gtk.Widget),
+                    ) orelse {
+                        log.warn("surface is not in a window, cannot switch tab", .{});
+                        return false;
+                    };
+
+                    return window.selectTab(.previous);
+                }
+
                 return tree.goto(switch (to) {
                     .previous => .previous_wrapped,
                     .next => .next_wrapped,
@@ -1900,6 +1938,8 @@ const Action = struct {
                     .down => .{ .spatial = .down },
                     .left => .{ .spatial = .left },
                     .right => .{ .spatial = .right },
+                    .next_or_next_tab => unreachable, // Already handled above
+                    .previous_or_previous_tab => unreachable, // Already handled above
                 });
             },
         }

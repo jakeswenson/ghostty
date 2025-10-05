@@ -447,6 +447,9 @@ pub const GotoSplit = enum(c_int) {
     left,
     down,
     right,
+
+    next_or_next_tab,
+    previous_or_previous_tab,
 };
 
 /// The amount to resize the split by and the direction to resize it in.

@@ -513,8 +513,9 @@ pub const Action = union(enum) {
     new_split: SplitDirection,
 
     /// Focus on a split either in the specified direction (`right`, `down`,
-    /// `left` and `up`), or in the adjacent split in the order of creation
-    /// (`previous` and `next`).
+    /// `left` and `up`), in the adjacent split in the order of creation
+    /// (`previous` and `next`), or across tab boundaries (`next_or_next_tab`
+    /// and `previous_or_previous_tab`).
     goto_split: SplitFocusDirection,
 
     /// Zoom in or out of the current split.
@@ -828,6 +829,8 @@ pub const Action = union(enum) {
         left,
         down,
         right,
+        next_or_next_tab,
+        previous_or_previous_tab,
 
         pub fn parse(input: []const u8) !SplitFocusDirection {
             return std.meta.stringToEnum(SplitFocusDirection, input) orelse {

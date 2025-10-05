@@ -140,7 +140,7 @@ extension Ghostty {
 
     /// An enum that is used for the directions that a split focus event can change.
     enum SplitFocusDirection {
-        case previous, next, up, down, left, right
+        case previous, next, up, down, left, right, nextOrNextTab, previousOrPreviousTab
 
         /// Initialize from a Ghostty API enum.
         static func from(direction: ghostty_action_goto_split_e) -> Self? {
@@ -162,6 +162,12 @@ extension Ghostty {
 
             case GHOSTTY_GOTO_SPLIT_RIGHT:
                 return .right
+
+            case GHOSTTY_GOTO_SPLIT_NEXT_OR_NEXT_TAB:
+                return .nextOrNextTab
+
+            case GHOSTTY_GOTO_SPLIT_PREVIOUS_OR_PREVIOUS_TAB:
+                return .previousOrPreviousTab
 
             default:
                 return nil
@@ -187,6 +193,12 @@ extension Ghostty {
 
             case .right:
                 return GHOSTTY_GOTO_SPLIT_RIGHT
+
+            case .nextOrNextTab:
+                return GHOSTTY_GOTO_SPLIT_NEXT_OR_NEXT_TAB
+
+            case .previousOrPreviousTab:
+                return GHOSTTY_GOTO_SPLIT_PREVIOUS_OR_PREVIOUS_TAB
             }
         }
     }

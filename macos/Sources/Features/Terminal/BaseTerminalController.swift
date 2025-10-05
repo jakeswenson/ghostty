@@ -566,7 +566,71 @@ class BaseTerminalController: NSWindowController,
         // Get the direction from the notification
         guard let directionAny = notification.userInfo?[Ghostty.Notification.SplitDirectionKey] else { return }
         guard let direction = directionAny as? Ghostty.SplitFocusDirection else { return }
-        
+
+        // Handle cross-tab navigation for nextOrNextTab
+        if direction == .nextOrNextTab {
+            // Find the node for the target surface
+            guard let targetNode = surfaceTree.root?.node(view: target) else { return }
+            guard let root = surfaceTree.root else { return }
+
+            // Get all splits in order
+            let allLeaves = root.leaves()
+            let currentView = targetNode.rightmostLeaf()
+            guard let currentIndex = allLeaves.firstIndex(where: { $0 === currentView }) else { return }
+
+            // Check if we're at the last split in this tab
+            let isLastSplit = (currentIndex == allLeaves.count - 1)
+
+            if isLastSplit {
+                // At last split, switch to next tab
+                gotoNextTab()
+            } else {
+                // Not at last split, move to next split in current tab
+                let nextIndex = currentIndex + 1
+                let nextSurface = allLeaves[nextIndex]
+
+                if surfaceTree.zoomed != nil {
+                    surfaceTree = .init(root: surfaceTree.root, zoomed: nil)
+                }
+                DispatchQueue.main.async {
+                    Ghostty.moveFocus(to: nextSurface, from: target)
+                }
+            }
+            return
+        }
+
+        // Handle cross-tab navigation for previousOrPreviousTab
+        if direction == .previousOrPreviousTab {
+            // Find the node for the target surface
+            guard let targetNode = surfaceTree.root?.node(view: target) else { return }
+            guard let root = surfaceTree.root else { return }
+
+            // Get all splits in order
+            let allLeaves = root.leaves()
+            let currentView = targetNode.leftmostLeaf()
+            guard let currentIndex = allLeaves.firstIndex(where: { $0 === currentView }) else { return }
+
+            // Check if we're at the first split in this tab
+            let isFirstSplit = (currentIndex == 0)
+
+            if isFirstSplit {
+                // At first split, switch to previous tab
+                gotoPreviousTab()
+            } else {
+                // Not at first split, move to previous split in current tab
+                let prevIndex = currentIndex - 1
+                let prevSurface = allLeaves[prevIndex]
+
+                if surfaceTree.zoomed != nil {
+                    surfaceTree = .init(root: surfaceTree.root, zoomed: nil)
+                }
+                DispatchQueue.main.async {
+                    Ghostty.moveFocus(to: prevSurface, from: target)
+                }
+            }
+            return
+        }
+
         // Convert Ghostty.SplitFocusDirection to our SplitTree.FocusDirection
         let focusDirection: SplitTree<Ghostty.SurfaceView>.FocusDirection
         switch direction {
@@ -576,11 +640,13 @@ class BaseTerminalController: NSWindowController,
         case .down: focusDirection = .spatial(.down)
         case .left: focusDirection = .spatial(.left)
         case .right: focusDirection = .spatial(.right)
+        case .nextOrNextTab: return // Already handled above
+        case .previousOrPreviousTab: return // Already handled above
         }
 
         // Find the node for the target surface
         guard let targetNode = surfaceTree.root?.node(view: target) else { return }
-        
+
         // Find the next surface to focus
         guard let nextSurface = surfaceTree.focusTarget(for: focusDirection, from: targetNode) else {
             return
@@ -596,7 +662,73 @@ class BaseTerminalController: NSWindowController,
             Ghostty.moveFocus(to: nextSurface, from: target)
         }
     }
-    
+
+    /// Helper method to navigate to the next tab with wraparound
+    private func gotoNextTab() {
+        guard let window = self.window else { return }
+        guard let windowController = window.windowController else { return }
+        guard let tabGroup = windowController.window?.tabGroup else { return }
+        guard let selectedWindow = tabGroup.selectedWindow else { return }
+
+        let tabbedWindows = tabGroup.windows
+        guard tabbedWindows.count > 0 else { return }
+        guard let selectedIndex = tabbedWindows.firstIndex(where: { $0 == selectedWindow }) else { return }
+
+        // Calculate next index with wraparound
+        let nextIndex = (selectedIndex + 1) % tabbedWindows.count
+        let nextWindow = tabbedWindows[nextIndex]
+
+        // Select the next tab
+        tabGroup.selectedWindow = nextWindow
+
+        // After switching tabs, focus the first split in the new tab
+        DispatchQueue.main.async {
+            // Get the controller for the new window
+            guard let nextController = nextWindow.windowController as? BaseTerminalController else { return }
+            guard let root = nextController.surfaceTree.root else { return }
+
+            // Get the first split (first leaf in the tree)
+            let allLeaves = root.leaves()
+            guard let firstSplit = allLeaves.first else { return }
+
+            // Focus the first split
+            Ghostty.moveFocus(to: firstSplit, from: nil)
+        }
+    }
+
+    /// Helper method to navigate to the previous tab with wraparound
+    private func gotoPreviousTab() {
+        guard let window = self.window else { return }
+        guard let windowController = window.windowController else { return }
+        guard let tabGroup = windowController.window?.tabGroup else { return }
+        guard let selectedWindow = tabGroup.selectedWindow else { return }
+
+        let tabbedWindows = tabGroup.windows
+        guard tabbedWindows.count > 0 else { return }
+        guard let selectedIndex = tabbedWindows.firstIndex(where: { $0 == selectedWindow }) else { return }
+
+        // Calculate previous index with wraparound
+        let prevIndex = (selectedIndex - 1 + tabbedWindows.count) % tabbedWindows.count
+        let prevWindow = tabbedWindows[prevIndex]
+
+        // Select the previous tab
+        tabGroup.selectedWindow = prevWindow
+
+        // After switching tabs, focus the last split in the new tab
+        DispatchQueue.main.async {
+            // Get the controller for the new window
+            guard let prevController = prevWindow.windowController as? BaseTerminalController else { return }
+            guard let root = prevController.surfaceTree.root else { return }
+
+            // Get the last split (last leaf in the tree)
+            let allLeaves = root.leaves()
+            guard let lastSplit = allLeaves.last else { return }
+
+            // Focus the last split
+            Ghostty.moveFocus(to: lastSplit, from: nil)
+        }
+    }
+
     @objc private func ghosttyDidToggleSplitZoom(_ notification: Notification) {
         // The target must be within our tree
         guard let target = notification.object as? Ghostty.SurfaceView else { return }

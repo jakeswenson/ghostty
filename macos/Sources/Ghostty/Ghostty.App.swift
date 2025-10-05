@@ -1025,12 +1025,11 @@ extension Ghostty {
                     guard let surfaceView = self.surfaceView(from: surface) else { return false }
                     guard let controller = surfaceView.window?.windowController as? BaseTerminalController else { return false }
 
-                    // For now, we return false if the window has no splits and we return
-                    // true if the window has ANY splits. This isn't strictly correct because
-                    // we should only be returning true if we actually performed the action,
-                    // but this handles the most common case of caring about goto_split performability
-                    // which is the no-split case.
-                    guard controller.surfaceTree.isSplit else { return false }
+                    // For nextOrNextTab and previousOrPreviousTab, allow action even without splits (may switch tabs)
+                    // For other directions, return false if window has no splits
+                    if direction != GHOSTTY_GOTO_SPLIT_NEXT_OR_NEXT_TAB && direction != GHOSTTY_GOTO_SPLIT_PREVIOUS_OR_PREVIOUS_TAB {
+                        guard controller.surfaceTree.isSplit else { return false }
+                    }
 
                     NotificationCenter.default.post(
                         name: Notification.ghosttyFocusSplit,

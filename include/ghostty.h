@@ -505,6 +505,8 @@ typedef enum {
   GHOSTTY_GOTO_SPLIT_LEFT,
   GHOSTTY_GOTO_SPLIT_DOWN,
   GHOSTTY_GOTO_SPLIT_RIGHT,
+  GHOSTTY_GOTO_SPLIT_NEXT_OR_NEXT_TAB,
+  GHOSTTY_GOTO_SPLIT_PREVIOUS_OR_PREVIOUS_TAB,
 } ghostty_action_goto_split_e;
 
 // apprt.action.ResizeSplit.Direction
